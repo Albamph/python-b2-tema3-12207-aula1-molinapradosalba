@@ -55,40 +55,32 @@ logging.basicConfig(
 
 class DecoratorFactoryLogs:
     def log_decorator(self, message: str = "") -> Callable:
-        """
-        Decorator that logs the start and end of the execution of the function.
-        """
-
-        def decorator(func: Callable) -> Callable:
-            @wraps
-            def wrapper(*args: Any, **kwargs: Any) -> Any:
-                logging.info(
-                    f"{message} Starting: {func.__name__} with args: {args}, kwargs: {kwargs}"
-                )
-                result = func()
-                logging.info(f"{message} Finishing: {func.__name__}")
-                return
-
-            return wrapper
-
-        return decorator
-
-    def debug_log_decorator(self, message: str = "") -> Callable:
-        """
-        Decorator that logs detailed information useful for debugging.
-        """
-
         def decorator(func: Callable) -> Callable:
             @wraps(func)
             def wrapper(*args: Any, **kwargs: Any) -> Any:
+                # Registre a l'inici, amb els arguments
+                logging.info(f"{message} Starting: {func.__name__} "
+                             f"with args: {args} and kwargs: {kwargs}")
+                result = func(*args, **kwargs)
+                # Registre al final
+                logging.info(f"{message} Finishing: {func.__name__}")
+                return result
+            return wrapper
+        return decorator
+
+    def debug_log_decorator(self, message: str = "") -> Callable:
+        def decorator(func: Callable) -> Callable:
+            @wraps(func)
+            def wrapper(*args: Any, **kwargs: Any) -> Any:
+                # Construïm la llista d'arguments tal com s'escriurien
                 args_repr = [repr(a) for a in args]
                 kwargs_repr = [f"{k}={v!r}" for k, v in kwargs.items()]
-                signature =
-                logging.debug(f"{message} Executing: {func.__name__}({signature})")
-                return 
-
+                signature = ", ".join(args_repr + kwargs_repr)
+                logging.debug(
+                    f"{message} Executing: {func.__name__}({signature})"
+                )
+                return func(*args, **kwargs)
             return wrapper
-
         return decorator
 
     def save_log_decorator(
@@ -96,30 +88,28 @@ class DecoratorFactoryLogs:
         message: str = "",
         filepath: str = os.path.join(log_directory, "custom_log.log"),
     ) -> Callable:
-        """
-        Decorator that logs information to a custom log file.
-        """
-
         def decorator(func: Callable) -> Callable:
-            @wraps
+            @wraps(func)
             def wrapper(*args: Any, **kwargs: Any) -> Any:
+                # Registre propi de la funció, que escriu al fitxer indicat
                 custom_logger = logging.getLogger(func.__name__)
                 handler = logging.FileHandler(filepath)
                 formatter = logging.Formatter(
                     "%(asctime)s - %(levelname)s - %(message)s"
                 )
-                handler.
-                custom_logger.
-                custom_logger.
-                custom_logger.info(
-                    f"{message} Executing: {func.__name__} with args: {args}, kwargs: {kwargs}"
-                )
-                result = 
-                custom_logger.removeHandler(handler)  # Clean up handler
+                handler.setFormatter(formatter)
+                custom_logger.addHandler(handler)
+                custom_logger.setLevel(logging.INFO)
+
+                custom_logger.info(f"{message} Executing: {func.__name__} "
+                                   f"with args: {args} and kwargs: {kwargs}")
+                result = func(*args, **kwargs)
+
+                # Neteja: traiem el handler i tanquem el fitxer
+                custom_logger.removeHandler(handler)
+                handler.close()
                 return result
-
             return wrapper
-
         return decorator
 
 
@@ -142,6 +132,13 @@ def subtract(a: int, b: int) -> int:
 )
 def multiply(a: int, b: int) -> int:
     return a * b
+
+
+if __name__ == "__main__":
+    print(add(2, 3))
+    print(subtract(10, 5))
+    print(multiply(2, 4))
+    print(f"Logs saved in: {log_directory}")
 
 # Para probar el código, descomenta las siguientes líneas
 # if __name__ == "__main__":
