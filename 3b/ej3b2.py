@@ -42,37 +42,45 @@ PRINT_LOGS: bool = True
 
 class LogMethodCalls(object):
     def __init__(self, print_logs: bool = True) -> None:
-        self.print_logs: bool = 
+        # Guardem si volem mostrar els registres o no
+        self.print_logs: bool = print_logs
 
     def __call__(self, func: Callable) -> Callable:
         def wrapped(*args: Any, **kwargs: Any) -> Any:
-            if :
-                args_repr: list[str] = [
-                    repr(a) for a in args
-                ]  # List of argument representations
-                kwargs_repr: list[str] = [
-                    f"{k}={v!r}" for k, v in kwargs.items()
-                ]  # List of key=value representations
-                signature: str = ", ".join(args_repr + kwargs_repr)
-                logging.info("Calling %s (%s)", func.__name__, signature)
-            return 
-
+            # Només registrem la crida si print_logs és True
+            if self.print_logs:
+                args_repr = [repr(a) for a in args]
+                kwargs_repr = [f"{k}={v!r}" for k, v in kwargs.items()]
+                signature = ", ".join(args_repr + kwargs_repr)
+                logging.info("Calling %s(%s)", func.__name__, signature)
+            # Sempre executem la funció original i en retornem el resultat
+            return func(*args, **kwargs)
         return wrapped
 
     def __get__(self, instance: Any, cls: Any) -> Any:
-        return self if instance is None else MethodType(self, instance)
+        if instance is None:
+            return self
+        return MethodType(self, instance)
 
 
 @LogMethodCalls(print_logs=PRINT_LOGS)
 def load_csv(filename: str) -> pd.DataFrame:
-    return pd.read_csv()
+    return pd.read_csv(filename)
 
 
 @LogMethodCalls(print_logs=PRINT_LOGS)
 def load_and_describe_csv(filename: str) -> pd.DataFrame:
-    dataframe: pd.DataFrame = pd.read_csv()
+    dataframe: pd.DataFrame = pd.read_csv(filename)
     return dataframe.describe()
 
+
+if __name__ == "__main__":
+    path_parent = Path(__file__).parent
+    # Convertim la ruta a text perquè el registre mostri
+    # 'data/...' i no PosixPath('data/...')
+    FILENAME_PATH = str(path_parent / "data/german_credit_data.csv")
+    print(load_csv(FILENAME_PATH).head(1))
+    print(load_and_describe_csv(FILENAME_PATH))
 
 # Para probar el código, descomenta las siguientes líneas
 # if __name__ == "__main__":
