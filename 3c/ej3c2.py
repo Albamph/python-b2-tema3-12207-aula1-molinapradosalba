@@ -27,18 +27,39 @@ Ejemplo de Salida Esperada:
 from pathlib import Path
 import json
 import os
-from typing import Dict, List
+from typing import Dict, List, Callable
 
 path = Path(__file__).parent
 
-with open(path / "data/books_data.json", "r") as file:
+# Carreguem la llista de llibres del fitxer JSON
+with open(path / "data/books_data.json", encoding="utf-8") as file:
     books: List[Dict] = json.load(file)["books"]
 
-calculate_reading_time: callable = lambda book: round((book["pages"] * 250) / 200)
-books_with_reading_time: List[Dict] = list(
-    map(lambda book: {**book, "reading_time": }, books)
+# Minuts de lectura: pàgines × 250 paraules / 200 paraules per minut
+calculate_reading_time: Callable = lambda book: round(  # noqa: E731
+    (book["pages"] * 250) / 200
 )
 
+# map: per a cada llibre, en fem una còpia amb el camp reading_time
+books_with_reading_time: List[Dict] = list(
+    map(lambda book: {**book, "reading_time": calculate_reading_time(book)},
+        books)
+)
+
+if __name__ == "__main__":
+    # Carpeta de sortida (la creem si no existeix)
+    save_directory = path / "data/output"
+    if not os.path.exists(save_directory):
+        os.makedirs(save_directory)
+
+    # Guardem els llibres enriquits en un JSON nou
+    with open(save_directory / "books_with_reading_time.json", "w",
+              encoding="utf-8") as file:
+        json.dump({"books": books_with_reading_time}, file, indent=4)
+
+    # Mostrem els 3 primers
+    for book in books_with_reading_time[:3]:
+        print(book)
 
 # Para probar el código, descomenta las siguientes líneas
 # save_directory: str = path / "data/output"
