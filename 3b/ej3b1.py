@@ -30,43 +30,67 @@ from pathlib import Path
 
 
 def measure_time(func: Callable) -> Callable:
-    """
-    Decorator that measures the execution time of the decorated function and returns the execution time along with the function's original result.
-    """
-
     def wrapper(*args, **kwargs) -> Tuple[Any, float]:
-        # Write here your code
-        pass
+        # Apuntem l'hora d'inici, executem la funció original
+        # i calculem quant ha trigat
+        start = time.perf_counter()
+        result = func(*args, **kwargs)
+        execution_time = time.perf_counter() - start
+
+        print(f"Execution time of {func.__name__}: "
+              f"{execution_time} seconds.")
+        # Retornem el resultat original i el temps
+        return result, execution_time
+    return wrapper
 
 
 @measure_time
-def df_to_json(df: pd.DataFrame, filename: str, path_output: Path) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+def df_to_json(df: pd.DataFrame, filename: str,
+               path_output: Path) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     params = {"orient": "records", "lines": True}
-    print(path_output / filename)
     df.to_json(path_output / filename, **params)
-    loaded_df = pd.read_json(path_output / filename, lines=, orient=params["orient"])
+    loaded_df = pd.read_json(path_output / filename, lines=params["lines"],
+                             orient=params["orient"])
     return loaded_df, params
 
 
 @measure_time
-def df_to_csv(df: pd.DataFrame, filename: str, path_output: Path) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+def df_to_csv(df: pd.DataFrame, filename: str,
+              path_output: Path) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     params = {"sep": ";", "header": None, "encoding": "utf-8"}
-    df.to_csv(path_output / filename, **params)
-    loaded_df = pd.read_csv(
-        path_output / filename,
-        sep=,
-        header=,
-        encoding=,
-    )
+    # Escrivim sense capçalera ni índex, i llegim amb header=None
+    df.to_csv(path_output / filename, sep=params["sep"], header=False,
+              index=False, encoding=params["encoding"])
+    loaded_df = pd.read_csv(path_output / filename, sep=params["sep"],
+                            header=params["header"],
+                            encoding=params["encoding"])
     return loaded_df, params
 
 
 @measure_time
-def df_to_excel(df: pd.DataFrame, filename: str, path_output: Path) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+def df_to_excel(df: pd.DataFrame, filename: str,
+                path_output: Path) -> Tuple[pd.DataFrame, Dict[str, Any]]:
     params = {"sheet_name": "Pandas to Excel"}
-    df.to_excel()
-    loaded_df = pd.read_excel()
+    df.to_excel(path_output / filename, index=False, **params)
+    loaded_df = pd.read_excel(path_output / filename, **params)
     return loaded_df, params
+
+
+if __name__ == "__main__":
+    path = Path(__file__).parent
+    df_credit = pd.read_csv(path / "data/german_credit_data.csv")
+    path_output = path / "data/output"
+    path_output.mkdir(parents=True, exist_ok=True)
+
+    (df_json, params_json), time_json = df_to_json(
+        df_credit, "df_to_json_credit.json", path_output
+    )
+    (df_csv, params_csv), time_csv = df_to_csv(
+        df_credit, "df_to_csv_credit.csv", path_output
+    )
+    (df_excel, params_excel), time_excel = df_to_excel(
+        df_credit, "credit.xlsx", path_output
+    )
 
 
 # Para probar el código, descomenta las siguientes líneas
